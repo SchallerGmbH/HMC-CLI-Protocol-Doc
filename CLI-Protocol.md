@@ -258,7 +258,7 @@ All 35 checksums in the 2026 captures (RP6, BMA2, RH2, BLO) follow these rules �
 | `&S`    | LOGS ALL AUTO            | send all automatic logs                             | [3.6](#36-send-logs-l-l-s-s)           |
 | `&=`    | ACK                      | log handshake: checksum ok, send next block         | [3.7](#37-log-handshake---)           |
 | `&#`    | NAK                      | log handshake: checksum wrong, repeat block         | [3.7](#37-log-handshake---)           |
-| `&!`    | ABORT                    | log handshake: abort the transfer                   | [3.7](#37-log-handshake---)           |
+| `&!`    | ABORT                    | log handshake: abort the transfer (since ~07/2022)  | [3.7](#37-log-handshake---)           |
 | `&c`    | CLEAR MANUAL LOGS        | delete all manual logs                              | [3.8](#38-clear-logs-c-c)              |
 | `&C`    | CLEAR AUTO LOGS          | delete all automatic logs                           | [3.8](#38-clear-logs-c-c)              |
 | –       | AUTO SEND                | device sends each new log value by itself           | [3.9](#39-auto-send-online-senden)     |
@@ -732,7 +732,7 @@ After each `&T<CS>` the device **waits** for the host's answer:
 |------------|---------------------------------|---------------------------------------------------|
 | `&=`       | checksum OK                     | sends the next block                              |
 | `&#`       | checksum wrong                  | **repeats** the same block                        |
-| `&!`       | abort                           | stops the transfer, returns to the main menu      |
+| `&!`       | abort                           | stops the transfer, returns to the main menu. ⚠️ Added around **14.07.2022**; older firmware doesn't know it |
 | nothing    | timeout                         | after **10 s** the display shows an **error** and the transfer stops |
 
 > ⏱️ **Timeout = 10 s**, tested on a device. The firmware sets it as `LogChecksumWaitLimit` = 200 × 50 ms task cycles.
