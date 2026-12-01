@@ -3,7 +3,7 @@
 ## Open questions ❓
 
 - [x] **`&M`**: only in future hmc20 / hmc30 releases (2027+). Documented.
-- [x] **Ping `&`**: the usual answer is `&%` (hex `26 25`). Documented; some firmware versions answer only `&`.
+- [x] **Ping**: the usual ping is `&%`, and the answer `&%` is the echo of both characters (RP6 captures). Documented in CLI-Protocol 3.1.
 - [x] **`&d`**: format `yy.mm.dd HH:MM:SS` confirmed with a capture (FS-G v2.210).
 - [x] **Log timeout**: 10 s, tested (`LogChecksumWaitLimit` = 200 × 50 ms). The 6 s in the old protocol texts is out of date. Documented in CLI-Protocol 3.7.
 - [x] **Auto Send** needs the `&=` handshake: tested. Documented in CLI-Protocol 3.9.
@@ -20,7 +20,11 @@
 - [ ] **LFTD-60 v2.200**: is the missing `<CR><LF>` real, or was it removed by the TCP tool? (The checksum including the echoed `m` is confirmed.)
 - [x] **RH2 IRT mode**: IRT = infrared temperature. Only a temperature is measured, so `&F` is sent empty. Documented in CLI-Protocol 3.3.2.
 - [ ] other devices or modes that send empty tags? (optional)
-- [ ] **Ping `&%`**: a capture where the host sent `&%` got `&%` back, an echo of both characters. What does the device answer to a single `&`? (A capture of a single `&` is missing.)
+- [x] **Serial number / command UART**: `&` activates the receiving UART as the command UART, `&&` = activate only, `%` is answered only on the active command UART. Documented in CLI-Protocol 1.3.1 and 3.2.
+- [x] **UART architecture** (mobile: FTDI + Bluetooth; BMA2: printer + shared Bluetooth/FTDI; BLO / some LF-TD: serial-to-Ethernet). Documented in CLI-Protocol 1.3.
+- [ ] **BMA2 shared UART**: how is the UART shared between Bluetooth and FTDI USB-UART (both in parallel, or switched when Bluetooth connects)? What happens if both send at the same time?
+- [ ] which UART is the default command UART after power-up on devices **without** an exposed UART (Bluetooth only)?
+- [ ] list of devices with an exposed UART (FTDI / serial-to-Ethernet) vs. internal only
 - [x] `"SN: "` prefix: only on `HM9`, `RP1`, `RP4`, `RP6`, `GF2` (customer special versions are not documented here). Documented in CLI-Protocol 3.2.1.
 
 ## Documentation 📄

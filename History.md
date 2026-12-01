@@ -6,6 +6,7 @@
 |---------|---------------------------------------------------------------------------------------|------------|
 | 0.1     | first draft: merged the old data protocol texts, the RCP doc and firmware Release-26Q4; sources converted to Markdown in `references/` | 26.11.2026 |
 | 0.2     | real captures from RP6 v2.210, BMA2 v2.213, BLO v2.110, LFTD-60 v2.200 and RH2 v2.210 (`&m` incl. Bluetooth LE, `&H`, `BUSY`, `&l`, `&l` without logs, `&L`, `&S`, `&c`, `&C`); automatic-log format (`<ETX>`) documented; customer special devices and versions removed (RP6 used as the example device); LFTD format documented | 01.12.2026 |
+| 0.3     | UART architecture (FTDI, Bluetooth, serial-to-Ethernet, printer) and command UART (`&`, `&&`, `%`); ping `&%` = echo; RP6 ping / serial-number captures (USB + Bluetooth LE) | 01.12.2026 |
 
 ## Protocol / firmware
 
@@ -21,7 +22,7 @@ Reconstructed from the old protocol texts and the hmc20 firmware changelog. Date
 | 2016-04-28      | [FSGO v1.01](./references/fsgo-v1.01-measure-command.md)                                | `&B` bulk density; adjustment result `!` + CC name; prompt `<CR>` → `*` |
 | 2016-10-03      | [FSGO v1.02](./references/fsgo-v1.02-measure-command.md)                                | `&W` weight                                                            |
 | –               | [BMA](./references/measure-command-m-bma.md)                         | `&B` bulk density, `&A` atro weight; checksum tag **`&T`**             |
-| –               | [BMA v2.202](./references/measure-command-m-bma-v2.202.md)           | **`BUSY<CR><LF>`** while measuring, on `&l &L &s &S &c &m`             |
+| 2023-11-22      | [BMA v2.202](./references/measure-command-m-bma-v2.202.md)           | **`BUSY<CR><LF>`** while measuring, on `&l &L &s &S &c &m`             |
 | 2023            | [log transfer 2023](./references/log-transfer-checksum-2023.md)     | **Auto Send** ("Online Senden") documented, with `&=` handshake (the example's checksums are not real) |
 | 2024-12-16      | hmc20 Release-25Q1                        | fix: `&m` answer was split into pieces (UART was wrongly treated as a printer) |
 | 2025-09         | [BMA2 captures](./references/bma2-log-captures-2025.md)                  | log columns `temp moisture bulk atro`; heating-value variant (`MJ/m³`) |

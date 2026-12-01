@@ -1,6 +1,6 @@
 # HMC CLI Protocol (classic Command Line Interface) >_
 
-**Version : 0.2** - ⚠️ 🚧 draft
+**Version : 0.3** - ⚠️ 🚧 draft
 
 **Date : 01.12.2026**
 
@@ -16,6 +16,7 @@ It is used to read the measured values, read and clear the stored logs, and iden
 |---------|----------------------------------------------------------|------------|
 |  0.1    | first release, built from the old data protocols and firmware Release-26Q4 - ⚠️ 🚧 draft | 26.11.2026 |
 |  0.2    | real captures from RP6, BMA2, BLO, LFTD-60 and RH2: `&m`, `&H`, `BUSY`, automatic logs (`<ETX>`), `&c`/`&C`, LFTD format | 01.12.2026 |
+|  0.3    | UART architecture and command UART (1.3), ping `&%` = echo (3.1), serial number with `&%%` / `&&%` (3.2), RP6 ping / serial captures | 01.12.2026 |
 
 For the history of the protocol itself (what changed in which firmware), see [History.md](./History.md).
 
@@ -72,15 +73,57 @@ The CLI is plain text plus a few control characters. In this document they are w
 
 ### 1.3 Interfaces
 
-| Interface               | Notes                                                                           |
-|-------------------------|---------------------------------------------------------------------------------|
-| USB (virtual COM port)  | default command interface after power-up                                        |
-| UART / RS232            | serial settings depend on the device, see [1.3.1](#131-uart-settings)          |
-| Bluetooth classic (SPP) | older devices (BT module WT11)                                                  |
-| Bluetooth LE (WESPP)    | newer devices with Würth Proteus III module                                     |
-| Ethernet (TCP)          | through an **external serial-to-Ethernet converter** (e.g. Lantronix, WIZnet), not built into the device. The converter passes the UART data through unchanged, so the CLI is the same. Example: TCP port 5000 in the BLO and LFTD-60 captures ([BLO](./references/blo-v2.110-captures.md), [LFTD-60](./references/lftd60-captures.md)) |
+#### 1.3.0 UART architecture
 
-#### 1.3.1 UART settings
+Inside the device, every CLI interface is a **UART** of the microcontroller. What the host sees depends on what is connected to that UART:
+
+| Connection on the UART            | What the host sees                         | Notes                                                    |
+|-----------------------------------|--------------------------------------------|----------------------------------------------------------|
+| FTDI USB-UART chip                | USB virtual COM port                       | the usual external interface                             |
+| serial-to-Ethernet converter      | TCP socket (e.g. port 5000)                | external converter (e.g. Lantronix, WIZnet) on BLO and some LF-TD devices; the data passes through unchanged ([BLO](./references/blo-v2.110-captures.md), [LFTD-60](./references/lftd60-captures.md)) |
+| Bluetooth module                  | Bluetooth SPP (WT11) or Bluetooth LE (WESPP, Würth Proteus III) |                                    |
+| integrated printer                | –                                          | not a CLI interface                                      |
+
+⚠️ **Not every device has a UART on the case.** The UART that is exposed is connected through an FTDI USB chip or a serial-to-Ethernet converter.
+
+Typical layouts:
+
+| Device type                     | UART 0                                   | UART 1                     |
+|---------------------------------|------------------------------------------|----------------------------|
+| hmc **mobile** devices          | external (FTDI USB-UART)                 | Bluetooth                  |
+| **BMA2**                        | **shared** by Bluetooth and FTDI USB-UART | integrated printer only    |
+| **BLO**, some **LF-TD**         | serial-to-Ethernet converter             | –                          |
+
+```mermaid
+flowchart LR
+    subgraph mobile ["hmc mobile device"]
+        M0["UART 0"] --- F0["FTDI USB-UART"]
+        M1["UART 1"] --- B0["Bluetooth module"]
+    end
+    subgraph bma2 ["BMA2"]
+        A0["UART 0"] --- F1["FTDI USB-UART"]
+        A0 --- B1["Bluetooth module"]
+        A1["UART 1"] --- P1["integrated printer"]
+    end
+    subgraph blo ["BLO / some LF-TD"]
+        L0["UART"] --- E0["serial-to-Ethernet converter"]
+    end
+    F0 --> PC1["host: USB COM port"]
+    B0 --> PC2["host: Bluetooth"]
+    E0 --> PC3["host: TCP"]
+```
+
+#### 1.3.1 Command UART
+
+Only **one** UART is the active **command UART** at a time. Answers to commands go to this UART.
+
+- After power-up the default UART (normally the external FTDI USB-UART) is the command UART.
+- **`&`** received on a UART makes that UART the command UART (and starts a remote command, see [1.6](#16-command-structure)).
+- **`&&`** therefore activates the current UART as the command UART. The second `&` is the command character: it is echoed and ignored.
+- **`%`** (serial number) is answered **only** if the receiving UART is the active command UART. ➜ On an unknown or new connection, send `&` first (`&&%` or `&%%`, see [3.2](#32-serial-number-)).
+- Over Bluetooth LE, `&` and the command letter can be sent in one packet (`&m`) or in two packets (`&`, then `m`).
+
+#### 1.3.2 UART settings
 
 | Devices                                         | Baud rate  | Format                                  |
 |-------------------------------------------------|------------|-----------------------------------------|
@@ -97,10 +140,6 @@ Settings seen in the captures:
 | RP6        | v2.210   | 9600 8N1 (USB); Bluetooth LE via WE Smart Commander at 115200 8N1 |
 | RH2        | v2.210   | 9600 8N1     |
 | FS-G       | v2.210   | 9600 8N1     |
-
-- A command starting with `&` also **selects the interface** the device answers on. This matters for devices with more than one interface (e.g. USB + Bluetooth).
-- After power-up the default interface (normally USB-UART) is selected.
-- Over Bluetooth LE, `&` and the command letter can be sent in one packet (`&m`) or in two packets (`&`, then `m`).
 
 ### 1.4 Character encoding
 
@@ -137,7 +176,7 @@ The labels in log headers (e.g. `moisture` / `Feuchte`) are in the **device's cu
  device -> host :  <response> [&T<CS>] <CR><LF>
 ```
 
-- `&` starts a remote command. The device echoes `&` when it accepts it. When `&` is sent alone (= *ping*), the usual answer is `&%` ([3.1](#31-ping-)).
+- `&` starts a remote command and makes the receiving UART the **command UART** ([1.3.1](#131-command-uart)). The device echoes `&` when it accepts it. The usual ping is `&%`, and the answer is its echo `&%` ([3.1](#31-ping-)).
 - The second character is the command. The device echoes it **before** it runs the command.
 - Unknown command letters are echoed and then ignored.
 - Some commands also work **without** `&` (e.g. `m`, `%`), depending on the device and interface.
@@ -208,7 +247,7 @@ All 35 checksums in the 2026 captures (RP6, BMA2, RH2, BLO) follow these rules �
 
 | Command | Name                     | Description                                         | Chapter |
 |---------|--------------------------|-----------------------------------------------------|---------|
-| `&`     | PING                     | connection test / protocol detection                | [3.1](#31-ping-)                       |
+| `&` / `&%` | PING                  | connection test / protocol detection (usual: `&%`)  | [3.1](#31-ping-)                       |
 | `%`     | SERIALNUMBER             | get serial number                                   | [3.2](#32-serial-number-)              |
 | `&m`    | MEASURE (short)          | get current measured values                         | [3.3](#33-measure-short-m)             |
 | `&M`    | MEASURE (long)           | measured values + date/time + device + CC (2027+)   | [3.4](#34-measure-long-m)              |
@@ -232,56 +271,68 @@ All 35 checksums in the 2026 captures (RP6, BMA2, RH2, BLO) follow these rules �
 
 ### 3.1 Ping `&`
 
-Fast connection test. Sends no serial number.
+Fast connection test. Sends no serial number. The usual ping is **`&%`**:
 
-- hmc in **CLI mode**, measure window:
+- `&` activates the receiving UART as the command UART and is echoed.
+- `%` is then the command character. In this position it is an unknown command, so it is **only echoed**.
+- ➜ The ping answer `&%` (hex `26 25`) is the **echo of the two characters sent**.
+
+Capture @ RP6 v2.210, CLI mode, measure window ([rp6-v2.210-captures.md](./references/rp6-v2.210-captures.md)):
 ```
-14:45:42.622 -> 26
-                &
-14:45:42.937 <- 26 25
-                &  %     (device is in CLI mode and ready)
+13:19:48.365 -> 26 25      "&%"
+13:19:48.392 <- 26         "&"      (echo)
+13:19:48.408 <- 25         "%"      (echo)
 ```
 
-| answer (hex) | text  | meaning                                                         |
-|--------------|-------|-----------------------------------------------------------------|
-| `26 25`      | `&%`  | usual ping answer: CLI mode, ready                              |
-| `26`         | `&`   | answer of some firmware versions (echo of `&` only): also ready |
+![HTerm: &% on RP6 v2.210](./pics/rp6-v2.210-CLI-%26%25.hterm.png)
+
+| answer | meaning                                       |
+|--------|-----------------------------------------------|
+| `&%`   | CLI mode, measure window, ready               |
+| none   | RCP mode, or the device is not in the measure window |
 
 💡 Treat any answer that **starts with `&`** as a successful ping.
 
 - hmc in **RCP mode** (or not in the measure window):
 ```
-14:45:42.622 -> 26
-                &
-xx:xx:xx.xxx    no response from hmc !
+-> 26 25      "&%"
+   no response from hmc !
 ```
 
-> After the ping the device waits for the command character. Send a harmless character (e.g. a second `%` or `&`) or a real command next.
+> If only `&` is sent, the device echoes `&` and then waits for the command character. The next character you send is taken as that command.
 
 ### 3.2 Serial number `%`
 
 Returns the serial number (16 characters, followed by `<TAB>`). There is no checksum.
 
-- CLI mode @ Bluetooth:
+⚠️ `%` is only answered if the receiving UART is the **active command UART** ([1.3.1](#131-command-uart)). On a new connection, send `&` first:
+
+| Send     | Answer                                     | Explanation                                                    |
+|----------|--------------------------------------------|----------------------------------------------------------------|
+| `&%%`    | `&%` + serial number + `<TAB>`             | `&%` = ping (echo), then `%` = serial number                   |
+| `&&%`    | `&&` + serial number + `<TAB>`             | `&&` = activate this UART as the command UART (echo), then `%` |
+| `%`      | serial number + `<TAB>`                    | only if this UART is already the command UART                  |
+
+Captures @ RP6 v2.210 (device with `"SN: "` prefix):
 ```
-14:45:42.622 -> 25
-                %
-14:45:42.937 <- 68 75 6D 69 6D 65 74 65 72 20 20 20 33 31 39 34 09
-                h  u  m  i  m  e  t  e  r           3  1  9  4  <TAB>
+13:20:35.827 -> 26 25 25                                                      "&%%"
+13:20:35.838 <- 26 25 53 4E 3A 20 68 75 6D 69 6D 65 74 65 72 20 20 20 35 39 31 37 09
+                &  %  S  N  :     h  u  m  i  m  e  t  e  r           5  9  1  7  <TAB>
+
+12:53:34.584 -> 26 26 25                                                      "&&%"
+12:53:34.593 <- 26 26 53 4E 3A 20 68 75 6D 69 6D 65 74 65 72 20 20 20 35 39 31 37 09
+                &  &  S  N  :     h  u  m  i  m  e  t  e  r           5  9  1  7  <TAB>
+
+12:56:51.603 -> 25                                                            "%"  (UART is now the command UART)
+12:56:51.610 <- 53 4E 3A 20 68 75 6D 69 6D 65 74 65 72 20 20 20 35 39 31 37 09
+                S  N  :     h  u  m  i  m  e  t  e  r           5  9  1  7  <TAB>
 ```
-- CLI mode @ UART (with `&` to select the interface):
-```
-14:45:42.622 -> 26 25 25
-                &  %  %
-14:45:42.937 <- 26 25 68 75 6D 69 6D 65 74 65 72 20 20 20 33 31 39 34 09
-                &  %  h  u  m  i  m  e  t  e  r           3  1  9  4  <TAB>
-                [echo]
-```
-- Devices with a serial-number prefix (`LOG_SERIENNR` start string `"SN: "`) send it in front. Example @ RP6 v2.210 (serial-number part, as seen in its `&m` and `&l` captures):
-```
-<- 53 4E 3A 20 68 75 6D 69 6D 65 74 65 72 20 20 20 35 39 31 37 09
-   S  N  :     h  u  m  i  m  e  t  e  r           5  9  1  7  <TAB>
-```
+
+The same `&%%` answer comes over **Bluetooth LE** (WE Smart Commander, transparent mode).
+
+![HTerm: &%% on RP6 v2.210](./pics/rp6-v2.210-CLI-%26%25%25.hterm.png)
+
+- Devices **without** the prefix send only the 16 characters, e.g. `humimeter   3194<TAB>`.
 
 #### 3.2.1 Devices with the `"SN: "` prefix
 
@@ -785,8 +836,9 @@ The device cannot be switched **on** with the keyboard remote.
 ## 4 Quick reference 🗒️
 
 ```
-&            ping                       -> "&%"  (some firmware: "&")
-%            serial number              -> "humimeter   3194<TAB>"
+&%           ping                       -> "&%"  (echo of both characters)
+&%% / &&%    serial number              -> "&%" / "&&" + "[SN: ]humimeter   5917<TAB>"
+%            serial number              -> "humimeter   3194<TAB>"  (only on the active command UART)
 &m           measured values            -> "&m" "&S<SN><TAB>&F<v>&T<v>[&B<v>][&A<v>][&W<v>]&T<CS><CR><LF>"
 &M           measured values long 2027+ -> "&M" "… &D<yy.mm.dd HH:MM:SS>&X<dev>&n<idx>&N<cc>&T<CS><CR><LF>"
 &d           date + time                -> "&dyy.mm.dd HH:MM:SS<CR><LF>"   e.g. "&d26.11.24 16:16:03"

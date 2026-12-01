@@ -33,7 +33,8 @@ Open a terminal (e.g. [HTerm](https://www.der-hammer.info/terminal)) on the devi
 
 | Command   | Description                                  |
 |-----------|----------------------------------------------|
-| `&`       | ping - device answers `&%` (hex `26 25`)     |
+| `&%`      | ping - device echoes `&%` (hex `26 25`)      |
+| `&%%` / `&&%` | serial number (activates the command UART first) |
 | `%`       | serial number                                |
 | `&m`      | measured values (short)                      |
 | `&M`      | measured values (long) + date/time + calibration curve - 🔮 hmc20/hmc30 releases 2027+ |

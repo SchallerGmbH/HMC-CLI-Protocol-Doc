@@ -34,7 +34,7 @@ Raw capture logs are in [logs/](./logs/).
 
 | Reference | Original files | Content |
 |-----------|----------------|---------|
-| [rp6-v2.210-captures.md](./rp6-v2.210-captures.md) | `logs/rp6-v2.210-*.log` | RP6: `&m` (USB + Bluetooth LE), `&l`, `&l` without logs, `&L`, `&c`, `&C`, with screenshots |
+| [rp6-v2.210-captures.md](./rp6-v2.210-captures.md) | `logs/rp6-v2.210-*.log` | RP6: ping `&%`, serial number `&%%` / `&&%` / `%` (USB + Bluetooth LE), `&m` (USB + Bluetooth LE), `&l`, `&l` without logs, `&L`, `&c`, `&C`, with screenshots |
 | [bma2-v2.213-captures.md](./bma2-v2.213-captures.md) | `logs/bma2-v2.213-*.log` | BMA2: `&m` (idle, after a measurement), `BUSY`, with screenshots |
 | [blo-v2.110-captures.md](./blo-v2.110-captures.md) | `logs/blo-v2.110-*.log` | BLO: `&m` with `&H`, standard format, over TCP |
 | [lftd60-captures.md](./lftd60-captures.md) | `logs/lftd60-v2.200-*.log` | LFTD-60 v2.200: `&m` with `&H`, LFTD format (`&C`), over TCP |

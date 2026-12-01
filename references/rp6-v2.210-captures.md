@@ -4,6 +4,144 @@ RP6 (serial `SN: humimeter   5917`): a device **with** the `"SN: "` serial-numbe
 
 > Control characters are written as `<SOH>` (0x01), `<STX>` (0x02), `<ETX>` (0x03), `<ENQ>` (0x05), `<TAB>`, `<CR>`, `<LF>`. `->` = host → device, `<-` = device → host. Checksums were recomputed from the captured bytes.
 
+## Ping and serial number
+
+### `&%` - ping (HTerm, ASCII view)
+
+Raw log: [`rp6-v2.210-CLI-&%.hterm.log`](./logs/rp6-v2.210-CLI-%26%25.hterm.log)
+
+The device echoes `&` (this activates the receiving UART as the command UART) and then `%`. In this position `%` is an unknown sub-command, so it is only echoed. **The ping answer `&%` is therefore the echo of the two characters that were sent.**
+
+```text
+12:58:44.858 -> &%
+12:58:44.868 <- &%
+```
+
+<details><summary>hex</summary>
+
+```text
+12:58:44.858 ->
+26 25
+12:58:44.868 <-
+26 25
+```
+</details>
+
+### `&%` - ping (HTerm, hex view)
+
+Raw log: [`rp6-v2.210-CLI-&%.hex.hterm.log`](./logs/rp6-v2.210-CLI-%26%25.hex.hterm.log)
+
+```text
+13:19:48.365 -> &%
+13:19:48.392 <- &%
+```
+
+<details><summary>hex</summary>
+
+```text
+13:19:48.365 ->
+26 25
+13:19:48.392 <-
+26 25
+```
+</details>
+
+![HTerm: &% on RP6](../pics/rp6-v2.210-CLI-%26%25.hterm.png)
+
+### `&%%` - ping + serial number (HTerm, ASCII view)
+
+Raw log: [`rp6-v2.210-CLI-&%%.hterm.log`](./logs/rp6-v2.210-CLI-%26%25%25.hterm.log)
+
+`&%` as above, then the second `%` returns the serial number + `<TAB>` on the now-active command UART.
+
+```text
+13:00:06.827 -> &%%
+13:00:06.835 <- &%SN: humimeter   5917<TAB>
+```
+
+<details><summary>hex</summary>
+
+```text
+13:00:06.827 ->
+26 25 25
+13:00:06.835 <-
+26 25 53 4E 3A 20 68 75 6D 69 6D 65 74 65 72 20 20 20 35 39 31 37 09
+```
+</details>
+
+### `&%%` - ping + serial number (HTerm, hex view)
+
+Raw log: [`rp6-v2.210-CLI-&%%.hex.hterm.log`](./logs/rp6-v2.210-CLI-%26%25%25.hex.hterm.log)
+
+```text
+13:20:35.827 -> &%%
+13:20:35.838 <- &%SN: humimeter   5917<TAB>
+```
+
+<details><summary>hex</summary>
+
+```text
+13:20:35.827 ->
+26 25 25
+13:20:35.838 <-
+26 25 53 4E 3A 20 68 75 6D 69 6D 65 74 65 72 20 20 20 35 39 31 37 09
+```
+</details>
+
+![HTerm: &%% on RP6](../pics/rp6-v2.210-CLI-%26%25%25.hterm.png)
+
+### `&%%` - ping + serial number over Bluetooth LE (WE Smart Commander)
+
+Raw log: [`rp6-v2.210-CLI-&%%.wesm.log`](./logs/rp6-v2.210-CLI-%26%25%25.wesm.log)
+
+Same answer over Bluetooth LE.
+
+```text
+13:01:26.509 -> &%%
+13:01:26.532 <- &%SN: humimeter   5917<TAB>
+```
+
+<details><summary>hex</summary>
+
+```text
+13:01:26.509 ->
+26 25 25
+13:01:26.532 <-
+26 25 53 4E 3A 20 68 75 6D 69 6D 65 74 65 72 20 20 20 35 39 31 37 09
+```
+</details>
+
+![WE Smart Commander: &%% on RP6 over Bluetooth LE](../pics/rp6-v2.210-CLI-%26%25%25.wesm.png)
+
+### `&&%`, then `%` - activate the command UART, then serial number
+
+Raw log: [`rp6-v2.210-CLI-&&%.hterm.log`](./logs/rp6-v2.210-CLI-%26%26%25.hterm.log)
+
+`&&` activates the receiving UART as the command UART (echo `&&`), then `%` returns the serial number. A later `%` alone also works, because this UART is still the active command UART.
+
+```text
+12:53:34.584 -> &&%
+12:53:34.593 <- &&SN: humimeter   5917<TAB>
+12:56:51.603 -> %
+12:56:51.610 <- SN: humimeter   5917<TAB>
+```
+
+<details><summary>hex</summary>
+
+```text
+12:53:34.584 ->
+26 26 25
+12:53:34.593 <-
+26 26 53 4E 3A 20 68 75 6D 69 6D 65 74 65 72 20 20 20 35 39 31 37 09
+12:56:51.603 ->
+25
+12:56:51.610 <-
+53 4E 3A 20 68 75 6D 69 6D 65 74 65 72 20 20 20 35 39 31 37 09
+```
+</details>
+
+## Measured values and logs
+
 ### `&m` - measured values (HTerm)
 
 Raw log: [`rp6-v2.210-CLI-&m-01.log`](./logs/rp6-v2.210-CLI-%26m-01.log)
